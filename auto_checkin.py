@@ -98,7 +98,7 @@ class KurobbsClient:
         user_game_list = self.get_user_game_list(user_id=mine_info.get("mine", {}).get("userId", 0))
 
         beijing_tz = ZoneInfo("Asia/Shanghai")
-        beijing_time = datetime.当前(beijing_tz)
+        beijing_time = datetime.now(beijing_tz)
 
         role_list = user_game_list.get("defaultRoleList") or []
         if not role_list:
