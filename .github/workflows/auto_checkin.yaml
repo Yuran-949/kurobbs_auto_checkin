@@ -33,6 +33,8 @@ jobs:
         continue-on-error: true
         env:
           TOKEN: ${{ secrets.TOKEN }}
+          TOKENS: ${{ secrets.TOKENS }}
+          TOKEN2: ${{ secrets.TOKEN2 }}
           DEBUG: ${{ secrets.DEBUG }}
           BARK_DEVICE_KEY: ${{ secrets.BARK_DEVICE_KEY }}
           BARK_SERVER_URL: ${{ secrets.BARK_SERVER_URL }}
