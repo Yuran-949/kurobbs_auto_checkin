@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from ext_notification import NotificationService
 from logging_utils import configure_logger
-from settings import Settings, SettingsError, parse_bool
+from settings import Settings, SettingsError, load_tokens_from_env, parse_bool
 
 
 class Response(BaseModel):
@@ -98,7 +98,7 @@ class KurobbsClient:
         user_game_list = self.get_user_game_list(user_id=mine_info.get("mine", {}).get("userId", 0))
 
         beijing_tz = ZoneInfo("Asia/Shanghai")
-        beijing_time = datetime.now(beijing_tz)
+        beijing_time = datetime.当前(beijing_tz)
 
         role_list = user_game_list.get("defaultRoleList") or []
         if not role_list:
@@ -126,7 +126,11 @@ class KurobbsClient:
         failure_message: str,
     ):
         """Handle the common logic for sign-in actions."""
-        resp = action_method()
+        try:
+            resp = action_method()
+        except Exception as exc:
+            self.exceptions.append(f"{failure_message}, {exc}")
+            return
         if resp.success:
             self.result[action_name] = success_message
             logger.info("{} -> {}", action_name, success_message)
@@ -167,8 +171,8 @@ def main():
     # Configure logging as early as possible to avoid leaking secrets in GitHub Actions logs.
     configure_logger(
         debug=parse_bool(os.getenv("DEBUG", "")),
-        secrets=[
-            os.getenv("TOKEN", ""),
+        secrets=load_tokens_from_env()
+        + [
             os.getenv("BARK_DEVICE_KEY", ""),
             os.getenv("BARK_SERVER_URL", ""),
             os.getenv("SERVER3_SEND_KEY", ""),
@@ -183,17 +187,24 @@ def main():
 
     notifier = NotificationService(settings)
 
-    try:
-        kurobbs = KurobbsClient(settings.token)
-        kurobbs.start()
-        if kurobbs.msg:
-            notifier.send(kurobbs.msg)
-    except KurobbsClientException as e:
-        logger.error(str(e))
-        notifier.send(str(e))
-        sys.exit(1)
-    except Exception as e:  # noqa: BLE001
-        logger.exception("An unexpected error occurred: {}", e)
+    messages = []
+    failures = []
+    for idx, token in enumerate(settings.tokens, 1):
+        label = f"账号{idx}"
+        client = None
+        try:
+            client = KurobbsClient(token)
+            client.start()
+            messages.append(f"{label}：{client.msg or '签到完成'}")
+        except Exception as e:
+            logger.exception("{}签到失败: {}", label, e)
+            failures.append(str(e))
+            if client is not None and client.msg:
+                messages.append(f"{label}：{client.msg} 但有失败 - {e}")
+            else:
+                messages.append(f"{label}：失败 - {e}")
+    notifier.send("\n".join(messages))
+    if failures:
         sys.exit(1)
 
 
