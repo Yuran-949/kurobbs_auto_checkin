@@ -6,7 +6,7 @@
 
 ### 1. Fork 仓库
 
-首先，点击右上角的 `Fork` 按钮，将这个仓库 Fork 到你自己的 GitHub 账户下。
+首先，点击右上角的 `复刻` 按钮，将这个仓库 Fork 到你自己的 GitHub 账户下。
 
 ### 2. 设置 GitHub Secrets
 
@@ -14,11 +14,13 @@
 Secrets 中。
 
 1. 进入你 Fork 后的仓库页面。
-2. 点击 `Settings` 选项卡。
-3. 在左侧菜单中选择 `Secrets and variables` > `Actions`。
-4. 点击 `New repository secret` 按钮。
+2. 点击 `设置` 选项卡。
+3. 在左侧菜单中选择 `Secrets and variables` > `操作`。
+4. 点击 `新建仓库机密` 按钮。
 5. 在 `Name` 字段中输入 `TOKEN`，在 `Value` 字段中输入你的签到脚本所需的 token。
-6. 点击 `Add secret` 保存。
+6. 点击 `添加机密` 保存。
+
+**双号/多号签到**：双号/多号时，再添加一个名为 `TOKEN2` 的 Secret，填入第二个账号的 Token 即可；三个以上账号可用 `TOKEN3`、`TOKEN4`……依次添加，或新建一个 `TOKENS` Secret，一行填写一个 Token。推送消息会按账号1、账号2依次标注。
 
 ### 3. 修改脚本（可选）
 
