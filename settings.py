@@ -1,5 +1,6 @@
 import os
-from dataclasses import dataclass
+import re
+from dataclasses import dataclass, field
 from typing import List, Optional
 
 
@@ -11,9 +12,27 @@ def parse_bool(value: str) -> bool:
     return str(value).strip().lower() in {"1", "true", "yes", "on"}
 
 
+def load_tokens_from_env() -> List[str]:
+    raw_values: List[str] = []
+    raw_values.extend(re.split(r"[\n,;]+", os.getenv("TOKENS", "")))
+    raw_values.append(os.getenv("TOKEN", ""))
+    for index in range(2, 10):
+        raw_values.append(os.getenv(f"TOKEN{index}", ""))
+
+    tokens: List[str] = []
+    seen = set()
+    for raw_value in raw_values:
+        token = raw_value.strip()
+        if token and token not in seen:
+            seen.add(token)
+            tokens.append(token)
+    return tokens
+
+
 @dataclass
 class Settings:
     token: str
+    tokens: List[str] = field(default_factory=list)
     debug: bool = False
     bark_device_key: Optional[str] = None
     bark_server_url: Optional[str] = None
@@ -21,12 +40,12 @@ class Settings:
 
     @classmethod
     def load(cls) -> "Settings":
-        token = os.getenv("TOKEN")
-        if not token:
-            raise SettingsError("TOKEN is required but missing.")
-
+        tokens = load_tokens_from_env()
+        if not tokens:
+            raise SettingsError("TOKEN is required but missing. Set TOKEN, TOKEN2, or TOKENS.")
         return cls(
-            token=token,
+            token=tokens[0],
+            tokens=tokens,
             debug=parse_bool(os.getenv("DEBUG", "")),
             bark_device_key=os.getenv("BARK_DEVICE_KEY"),
             bark_server_url=os.getenv("BARK_SERVER_URL"),
@@ -34,5 +53,11 @@ class Settings:
         )
 
     def sensitive_values(self) -> List[str]:
-        """Values that should be redacted from logs."""
-        return [value for value in [self.token, self.bark_device_key, self.bark_server_url, self.server3_send_key] if value]
+        """Values that must be masked in logs."""
+        values = [
+            *self.tokens,
+            self.bark_device_key,
+            self.bark_server_url,
+            self.server3_send_key,
+        ]
+        return [value for value in values if value]
