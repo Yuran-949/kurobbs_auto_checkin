@@ -134,6 +134,12 @@ class KurobbsClient:
         if resp.success:
             self.result[action_name] = success_message
             logger.info("{} -> {}", action_name, success_message)
+        elif any(
+            keyword in resp.msg
+            for keyword in ("请勿重复签到", "重复签到", "已签到", "已经签到")
+        ):
+            self.result[action_name] = success_message + "（今日已签到）"
+            logger.info("{} -> {}（今日已签到）", action_name, success_message)
         else:
             self.exceptions.append(KurobbsClientException(f"{failure_message}, {resp.msg}"))
 
